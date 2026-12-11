@@ -1,7 +1,7 @@
 ---
 
 # -----------------------------------------------------------------------------
-# File: cert-vault-sync/certs-dev.yaml
+# File: cert-vault-sync/examples/certs-dev.yaml
 # Description: dev-environment overlay, loaded as a second values file ONLY
 #              by the cert-vault-sync-dev Application
 #              (source.helm.valueFiles: [values.yaml, certs-dev.yaml]).

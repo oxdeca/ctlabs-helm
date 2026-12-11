@@ -1,7 +1,7 @@
 ---
 
 # -----------------------------------------------------------------------------
-# File: cert-vault-sync/issuers.yaml
+# File: cert-vault-sync/examples/issuers.yaml
 # Description: override for the cert-vault-sync (base) Application
 #              (source.helm.valueFiles: [values.yaml, issuers.yaml]). The
 #              ONLY Application that declares issuer instances - the

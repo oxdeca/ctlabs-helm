@@ -1,0 +1,51 @@
+---
+
+# -----------------------------------------------------------------------------
+# File: cert-vault-sync/examples/all-in-one.yaml
+# Description: Standalone single-release Helm values example.
+#              Combines issuers, secretStores, and certificates in one values
+#              file for a single `helm install` / `helm upgrade` release.
+#
+#   helm upgrade --install cert-vault-sync ./cert-vault-sync \
+#     -n security-tools --create-namespace \
+#     -f cert-vault-sync/examples/all-in-one.yaml
+# -----------------------------------------------------------------------------
+
+issuers:
+  - name: ctlabs-k8s-ca
+    privateCA:
+      secretName: ctlabs-k8s-ca-secret
+      duration: 8760h
+
+secretStores:
+  vault:
+    server: "https://vdb1.ctlabs.internal:8200"
+    namespace: security-tools
+    jwtAuth:
+      path: jwt
+    ca:
+      configMapName: ca-ctlabs-crt
+      key: ca.crt
+
+  dev:
+    mount: secrets/dev
+    # Optional naming & auth overrides (defaults shown):
+    # name: vault-backend-secrets-dev
+    # serviceAccountName: cert-vault-sync-dev
+    # role: cert-vault-sync-dev
+    # namespace: security-tools
+    # version: v2
+
+certificates:
+  - cn: winter.ctlabs.internal
+    store: dev
+    privateKey:
+      algorithm: ECDSA
+      size: 256
+    san:
+      - ip:127.0.0.1
+
+  - cn: winterland.ctlabs.internal
+    store: dev
+    san:
+      - ip:127.0.0.1

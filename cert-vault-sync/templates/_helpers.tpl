@@ -26,6 +26,19 @@ Generate a standardized store name from a Vault mount path (e.g. secrets/dev -> 
 {{- end -}}
 
 {{/*
+Resolve the ClusterSecretStore resource name for a store entry.
+Uses an explicit .store.name override when set, otherwise derives from .store.mount.
+Call with dict: (dict "store" $store).
+*/}}
+{{- define "cert-vault-sync.storeResourceName" -}}
+{{- if .store.name -}}
+{{-   .store.name -}}
+{{- else -}}
+{{-   include "cert-vault-sync.storeName" .store.mount -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Format domain to valid RFC 1123 Kubernetes name. A leading "*." wildcard
 ("*" is not a legal name character, and unquoted would parse as a YAML
 alias in the rendered manifest) is stripped, not replaced - so a wildcard

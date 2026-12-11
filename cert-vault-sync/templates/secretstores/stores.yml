@@ -5,46 +5,55 @@
 # One ServiceAccount + ClusterSecretStore per secretStores entry carrying a
 # mount: - each store instance authenticates to Vault as its own
 # ServiceAccount (no stored Vault credential, nothing to rotate). The
-# instance key is only the certificates' reference handle; the object names
-# derive from the mount (storeName helper), exactly as before the
-# first-class-store refactor. The vault connection entry has no mount: and
-# is skipped here.
+# instance key is the certificates' reference handle; resource names default to
+# cert-vault-sync-<key> (ServiceAccount/Vault role) and vault-backend-<mount>
+# (ClusterSecretStore), and can be overridden per store via name,
+# serviceAccountName, role, namespace, and version. The vault connection entry
+# has no mount: and is skipped here.
 # -----------------------------------------------------------------------------
 
 {{- range $name, $store := .Values.secretStores }}
 {{-   if hasKey $store "mount" }}
-{{- $env := base $store.mount }}
-{{- $saName := printf "cert-vault-sync-%s" $env }}
+{{- $defaultNs := $.Values.secretStores.vault.namespace | default "security-tools" }}
+{{- $storeNs := $store.namespace | default $defaultNs }}
+{{- $caNs := (default (dict) $.Values.secretStores.vault.ca).namespace | default $defaultNs }}
+{{- $saSlug := $name | replace "/" "-" | replace "_" "-" | lower }}
+{{- $saName := $store.serviceAccountName | default (printf "cert-vault-sync-%s" $saSlug) }}
+{{- $roleName := $store.role | default $saName }}
+{{- $createSA := true }}
+{{- if hasKey $store "createServiceAccount" }}{{- $createSA = $store.createServiceAccount }}{{- end }}
+{{- if $createSA }}
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: {{ $saName }}
-  namespace: {{ $.Values.secretStores.vault.namespace | default "security-tools" }}
+  namespace: {{ $storeNs }}
+{{- end }}
 
 ---
 apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:
-  name: {{ include "cert-vault-sync.storeName" $store.mount }}
+  name: {{ include "cert-vault-sync.storeResourceName" (dict "store" $store) }}
 spec:
   provider:
     vault:
       server: {{ $.Values.secretStores.vault.server | quote }}
       path: {{ $store.mount | quote }}
-      version: v2
+      version: {{ $store.version | default "v2" | quote }}
       caProvider:
         type: ConfigMap
         name: {{ $.Values.secretStores.vault.ca.configMapName }}
-        namespace: {{ $.Values.secretStores.vault.namespace | default "security-tools" }}
+        namespace: {{ $caNs }}
         key: {{ $.Values.secretStores.vault.ca.key | default "ca.crt" }}
       auth:
         jwt:
           path: {{ $.Values.secretStores.vault.jwtAuth.path | default "jwt" | quote }}
-          role: {{ $saName | quote }}
+          role: {{ $roleName | quote }}
           kubernetesServiceAccountToken:
             serviceAccountRef:
               name: {{ $saName }}
-              namespace: {{ $.Values.secretStores.vault.namespace | default "security-tools" }}
+              namespace: {{ $storeNs }}
 {{-   end }}
 {{- end }}
